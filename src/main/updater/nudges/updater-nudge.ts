@@ -1,3 +1,5 @@
+// CUSTOM: fork updater switch (see /CUSTOM.md)
+import { CUSTOM_UPDATER_OFF } from '../../custom/custom-build'
 import { app, powerMonitor } from 'electron'
 import { fetchNudge, shouldApplyNudge } from './nudge-campaign'
 import {
@@ -11,7 +13,7 @@ import { UpdaterBuildSelection } from '../releases/updater-build-selection'
 
 export abstract class UpdaterNudge extends UpdaterBuildSelection {
   protected async checkForUpdateNudge(): Promise<void> {
-    if (!app.isPackaged) {
+    if (!app.isPackaged || CUSTOM_UPDATER_OFF) {
       return
     }
     if (this.nudgeCheckInFlight) {
