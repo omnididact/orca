@@ -43,7 +43,10 @@ export default defineConfig({
     ORCA_BUILD_COMMIT: JSON.stringify(resolveBuildSourceCommit()),
     ...darkBuildDefinesWithFold()
   },
+  // CUSTOM: plush avatars load their felt images by URL, which dep pre-bundling breaks (see /CUSTOM.md)
+  optimizeDeps: { exclude: ['@norbert_bodziony/bloub'] },
   resolve: {
+    dedupe: ['solid-js', '@solidjs/web'],
     alias: {
       ...markdownParserAliases,
       // Pin the browser-safe UMD entry so an unpatched package.json cannot bundle lib/addon-ligatures.mjs (which imports node:diagnostics_channel).

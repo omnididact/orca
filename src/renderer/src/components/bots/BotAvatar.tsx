@@ -9,6 +9,8 @@ import { BOT_MASCOT_URLS } from './bot-mascots'
 import type { BotOutfitArt, BotPictureSize } from './bot-mascot-look'
 import type { BotOutfitSprite } from './bot-outfit-art'
 import { useBotPictureGenerating } from './avatar-generation-requests'
+// CUSTOM: plush avatars (see /CUSTOM.md)
+import { BotPlushAvatar } from '@/custom/plush-avatar/PlushAvatar'
 
 /** The bot's picture, else its emoji, else its initial; veiled with a spinner while a new one is being
  *  made for it, from a picker open or closed. */
@@ -25,6 +27,13 @@ export function BotAvatar({
   style?: React.CSSProperties
 }): React.JSX.Element {
   const look = useBotAvatarLook(bot, size)
+  const generating = useBotPictureGenerating(bot)
+  // CUSTOM: every bot without an uploaded photo is a plush (see /CUSTOM.md)
+  if (parseBotAvatar(bot.avatar)?.kind !== 'upload') {
+    return (
+      <BotPlushAvatar bot={bot} lively={size === 'large'} className={className} style={style} />
+    )
+  }
   return (
     <BotAvatarTile
       src={look.src}
@@ -32,7 +41,7 @@ export function BotAvatar({
       fallback={botFallback(bot)}
       className={className}
       style={style}
-      generating={useBotPictureGenerating(bot)}
+      generating={generating}
     />
   )
 }
