@@ -1,9 +1,7 @@
 // CUSTOM (fork-only, see /CUSTOM.md): OpenBot-style plush avatars. The renderer is a SolidJS
 // component, mounted here inside a React span and fed through one signal.
 import { useEffect, useRef, useState } from 'react'
-import { createSignal } from 'solid-js'
-import { createComponent, isServer, render } from '@solidjs/web'
-import { PlushBot } from '@norbert_bodziony/bloub/plush'
+import { mountPlush, type MountedPlush, type PlushShown } from './plush-mount'
 import { cn } from '@/lib/class-names'
 import { useWorktreeActivityStatus } from '@/components/sidebar/workspace-card/activity/use-worktree-activity-status'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
@@ -17,16 +15,6 @@ import {
 
 const HOVER_GROUP =
   "[data-avatar-hover], button, a, [role='button'], [role='link'], [role='menuitem'], [role='option']"
-
-type Shown = {
-  shape: ReturnType<typeof plushProfile>['shape']
-  color: string
-  expression: ReturnType<typeof plushProfile>['expression']
-  state: (typeof PLUSH_MOODS)[PlushMood]['state']
-  paused: boolean
-  fps: number
-  eyeScale: number
-}
 
 function reducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
@@ -49,7 +37,7 @@ export function PlushAvatar({
   style?: React.CSSProperties
 }): React.JSX.Element {
   const host = useRef<HTMLSpanElement>(null)
-  const mounted = useRef<{ push: (next: Shown) => void; dispose: () => void } | null>(null)
+  const mounted = useRef<MountedPlush | null>(null)
   const [hover, setHover] = useState<(typeof HOVER_FACES)[number] | null>(null)
 
   const profile = plushProfile(seed, color)
@@ -57,7 +45,7 @@ export function PlushAvatar({
   const face = PLUSH_MOODS[mood]
   const hoverFace = mood === 'idle' ? hover : null
   const still = reducedMotion()
-  const shown: Shown = {
+  const shown: PlushShown = {
     shape: profile.shape,
     color: profile.color,
     expression: face.expression ?? hoverFace?.expression ?? profile.expression,
@@ -69,51 +57,14 @@ export function PlushAvatar({
   }
   const { shape, color: ink, expression, state, paused, fps, eyeScale } = shown
   useEffect(() => {
-    const next: Shown = { shape, color: ink, expression, state, paused, fps, eyeScale }
+    const next: PlushShown = { shape, color: ink, expression, state, paused, fps, eyeScale }
     if (mounted.current) {
       mounted.current.push(next)
       return
     }
-    const el = host.current
-    // Unit tests resolve Solid's server build, which cannot mount: leave the span empty there.
-    if (!el || isServer) {
-      return
+    if (host.current) {
+      mounted.current = mountPlush(host.current, next, phase)
     }
-    const [props, setProps] = createSignal(next)
-    const dispose = render(
-      () =>
-        createComponent(PlushBot, {
-          size: 100,
-          transition: 'pop',
-          autoPause: true,
-          ariaLabel: '',
-          initialPhase: phase,
-          style: 'width:100%;height:100%;display:block;overflow:visible',
-          get shape() {
-            return props().shape
-          },
-          get color() {
-            return props().color
-          },
-          get expression() {
-            return props().expression
-          },
-          get state() {
-            return props().state
-          },
-          get paused() {
-            return props().paused
-          },
-          get fps() {
-            return props().fps
-          },
-          get eyeScale() {
-            return props().eyeScale
-          }
-        }),
-      el
-    )
-    mounted.current = { push: setProps, dispose }
   }, [shape, ink, expression, state, paused, fps, eyeScale, phase])
 
   useEffect(() => {
