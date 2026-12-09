@@ -258,7 +258,10 @@ export const electronViteConfig: UserConfig = {
       ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
       ...DARK_BUILD_DEFINES
     },
+    // CUSTOM: plush avatars load their felt images by URL, which dep pre-bundling breaks (see /CUSTOM.md)
+    optimizeDeps: { exclude: ['@norbert_bodziony/bloub'] },
     resolve: {
+      dedupe: ['solid-js', '@solidjs/web'],
       alias: {
         ...markdownParserAliases,
         // Pin the browser-safe UMD entry so an unpatched package.json cannot bundle lib/addon-ligatures.mjs (which imports node:diagnostics_channel).
