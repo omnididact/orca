@@ -1,3 +1,5 @@
+// CUSTOM: fork updater switch (see /CUSTOM.md)
+import { CUSTOM_UPDATER_OFF } from '../../custom/custom-build'
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
 import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
@@ -194,7 +196,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       })
     }
 
-    if (!app.isPackaged) {
+    if (!app.isPackaged || CUSTOM_UPDATER_OFF) {
       return
     }
 

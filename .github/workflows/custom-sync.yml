@@ -1,0 +1,116 @@
+# CUSTOM (fork-only, see /CUSTOM.md): keeps the `custom` branch on the newest upstream release,
+# builds the macOS app and publishes it as a release of this fork. Opens an issue when it cannot.
+name: Custom build sync
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      rebuild:
+        description: Build and release even when custom is already on the newest upstream release
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: custom-sync
+  cancel-in-progress: false
+
+env:
+  ORCA_BACKGROUND_LAUNCH: '1'
+
+jobs:
+  sync:
+    # Never on upstream or on forks of this fork that did not opt in.
+    if: github.repository != 'stablyai/orca' && github.ref_name == 'custom'
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: custom
+          fetch-depth: 0
+          filter: blob:none
+          # GITHUB_TOKEN may not push upstream's workflow file changes; this token can.
+          token: ${{ secrets.CUSTOM_SYNC_TOKEN || github.token }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Rebase custom onto the newest upstream release
+        id: rebase
+        env:
+          CONFLICT_REPORT: ${{ runner.temp }}/conflict.txt
+          SYNCED_TAG_FILE: ${{ runner.temp }}/synced-tag.txt
+          REBUILD: ${{ inputs.rebuild }}
+        run: |
+          git config user.name "custom-sync"
+          git config user.email "custom-sync@users.noreply.github.com"
+          status=0
+          bash custom/sync-upstream.sh || status=$?
+          if [ "$status" = 3 ] && [ "$REBUILD" != "true" ]; then
+            echo "outcome=current" >>"$GITHUB_OUTPUT"
+          elif [ "$status" = 0 ] || [ "$status" = 3 ]; then
+            echo "outcome=build" >>"$GITHUB_OUTPUT"
+            echo "tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*')" >>"$GITHUB_OUTPUT"
+          elif [ "$status" = 2 ]; then
+            echo "outcome=conflict" >>"$GITHUB_OUTPUT"
+          else
+            exit "$status"
+          fi
+
+      - name: Build the macOS app
+        if: steps.rebase.outputs.outcome == 'build'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm -C mobile install --frozen-lockfile
+          bash custom/build-mac.sh
+
+      - name: Push custom and publish the release
+        if: steps.rebase.outputs.outcome == 'build'
+        env:
+          GH_TOKEN: ${{ secrets.CUSTOM_SYNC_TOKEN || github.token }}
+          UPSTREAM_TAG: ${{ steps.rebase.outputs.tag }}
+        run: |
+          git push --force-with-lease origin custom
+          release="custom-$UPSTREAM_TAG-$(git rev-parse --short HEAD)"
+          gh release create "$release" dist/*.zip \
+            --repo "$GITHUB_REPOSITORY" --target custom --latest \
+            --title "Orca custom $UPSTREAM_TAG" \
+            --notes "Upstream $UPSTREAM_TAG plus the custom changes in CUSTOM.md. Install with custom/update-orca.sh."
+
+      - name: Open an issue when the sync needs a person
+        if: failure() || steps.rebase.outputs.outcome == 'conflict'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTCOME: ${{ steps.rebase.outputs.outcome }}
+        run: |
+          title="Custom build sync needs attention"
+          if [ -n "$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[].number')" ]; then
+            exit 0
+          fi
+          {
+            if [ "$OUTCOME" = conflict ]; then
+              echo "Upstream changed the same lines as a custom hook, so \`custom\` could not be moved to the newest release. Nothing was changed."
+              echo
+              echo '```'
+              cat "$RUNNER_TEMP/conflict.txt"
+              echo '```'
+            else
+              echo "The sync or the build failed. \`custom\` was not changed unless the log shows the push step ran."
+            fi
+            echo
+            echo "Run: $RUN_URL"
+            echo "Manual steps: see the 'When the automatic sync fails' section of CUSTOM.md."
+          } >"$RUNNER_TEMP/issue.md"
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$RUNNER_TEMP/issue.md"
