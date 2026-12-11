@@ -37,7 +37,7 @@ The mapping is `STATUS_MOODS` in `plush-profile.ts`. Preview all faces without s
 
 ## How updates work
 
-1. **GitHub** (`.github/workflows/custom-sync.yml`, every hour, or "Run workflow" by hand):
+1. **GitHub** (`.github/workflows/custom-sync.yml`, every 6 hours, or "Run workflow" by hand):
    runs `custom/sync-upstream.sh`, which rebases `custom` onto the newest stable upstream tag
    (`vX.Y.Z`), builds the macOS app, force-pushes `custom` and publishes a release named
    `custom-vX.Y.Z-<commit>` on this fork. If the rebase conflicts or the build fails it changes
@@ -71,7 +71,7 @@ upstream can never overwrite this build.
   it with `curl` (no quarantine flag); a copy downloaded in a browser needs right-click → Open.
   macOS may ask again for folder, microphone or automation permissions after an update.
 - GitHub is often short of Macs: a run that gets none within 15 minutes is cancelled with "The job was
-  not acquired by Runner". It changed nothing and the next hourly run tries again.
+  not acquired by Runner". It changed nothing and the next scheduled run tries again.
 - Only the Mac's own architecture is installed; Windows and Linux builds are not published.
 
 ## When the automatic sync fails
