@@ -8,6 +8,8 @@ import { parseBotAvatar } from '../../../../shared/bot-avatar'
 import type { Bot } from '../../../../shared/bot-types'
 import { wornBotOutfit } from '../../../../shared/bots/bot-avatar-outfit'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+// CUSTOM: plush avatars (see /CUSTOM.md)
+import { plushSrc } from '@/custom/plush-avatar/PlushAvatar'
 import { useBotMascotLayers, type BotOutfitArt, type BotPictureSize } from './bot-mascot-look'
 
 /** A read that failed (its host away or unreachable) says nothing about the picture, so it never
@@ -115,7 +117,9 @@ type AvatarBot = Pick<Bot, 'id' | 'avatar' | 'avatarColor' | 'avatarOutfit'> & B
 /** The picture with its outfit's art as a second image over it, for a tile that can stack the two. */
 export function useBotAvatarLook(
   bot: AvatarBot,
-  size: BotPictureSize = 'small'
+  size: BotPictureSize = 'small',
+  // CUSTOM: false for the stock picture (the picture picker)
+  plush = true
 ): { src: string | null; outfit: BotOutfitArt | null } {
   const parsed = parseBotAvatar(bot.avatar)
   const mascot = useBotMascotLayers(
@@ -125,6 +129,10 @@ export function useBotAvatarLook(
     size
   )
   const upload = useUploadSrc(bot)
+  // CUSTOM: every bot without an uploaded photo is a plush (see /CUSTOM.md)
+  if (plush && bot.id && parsed?.kind !== 'upload') {
+    return { src: plushSrc(bot), outfit: null }
+  }
   return mascot ?? { src: upload, outfit: null }
 }
 

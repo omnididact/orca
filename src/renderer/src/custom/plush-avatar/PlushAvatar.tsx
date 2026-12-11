@@ -105,6 +105,38 @@ type PlushBotLike = {
   paused?: boolean
 }
 
+const PLUSH_SRC = 'plush:'
+
+/** A plush as a picture `src`, so it travels wherever upstream passes a bot's picture around.
+ *  HOOK: made in bot-avatar-image.ts (every bot) and where upstream draws a bare mascot. */
+export function plushSrc(bot: PlushBotLike): string {
+  return PLUSH_SRC + JSON.stringify([bot.id, bot.avatarColor, bot.folderWorkspaceId, bot.paused])
+}
+
+export function isPlushSrc(src: string | null): src is string {
+  return src?.startsWith(PLUSH_SRC) ?? false
+}
+
+/** HOOK: rendered by BotAvatarTile for a `plushSrc`. */
+export function PlushSrcAvatar({
+  src,
+  className,
+  style
+}: {
+  src: string
+  className?: string
+  style?: React.CSSProperties
+}): React.JSX.Element {
+  const [id, avatarColor, folderWorkspaceId, paused] = JSON.parse(src.slice(PLUSH_SRC.length))
+  return (
+    <BotPlushAvatar
+      bot={{ id, avatarColor, folderWorkspaceId, paused }}
+      className={className}
+      style={style}
+    />
+  )
+}
+
 /** A bot's plush, wearing its Home's status. HOOK: rendered by components/bots/BotAvatar.tsx. */
 export function BotPlushAvatar({
   bot,

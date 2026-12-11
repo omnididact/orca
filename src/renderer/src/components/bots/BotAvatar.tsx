@@ -5,12 +5,16 @@ import { useBotAvatarLook } from './bot-avatar-image'
 import type { BotOnHost } from '@/lib/bot-hosts'
 import { botFallback } from '../../../../shared/bots/bot-avatar-fallback'
 import { parseBotAvatar } from '../../../../shared/bot-avatar'
-import { BOT_MASCOT_URLS } from './bot-mascots'
 import type { BotOutfitArt, BotPictureSize } from './bot-mascot-look'
 import type { BotOutfitSprite } from './bot-outfit-art'
 import { useBotPictureGenerating } from './avatar-generation-requests'
 // CUSTOM: plush avatars (see /CUSTOM.md)
-import { BotPlushAvatar } from '@/custom/plush-avatar/PlushAvatar'
+import {
+  BotPlushAvatar,
+  isPlushSrc,
+  plushSrc,
+  PlushSrcAvatar
+} from '@/custom/plush-avatar/PlushAvatar'
 
 /** The bot's picture, else its emoji, else its initial; veiled with a spinner while a new one is being
  *  made for it, from a picker open or closed. */
@@ -60,7 +64,8 @@ export function CarriedBotAvatar({
   const parsed = parseBotAvatar(avatar)
   return (
     <BotAvatarTile
-      src={parsed?.kind === 'mascot' ? BOT_MASCOT_URLS[parsed.id] : null}
+      // CUSTOM: plush by name, the mail carries no id
+      src={parsed?.kind === 'upload' ? null : plushSrc({ id: name })}
       fallback={botFallback({ name, avatar })}
       className={className}
     />
@@ -84,6 +89,10 @@ export function BotAvatarTile({
   /** A new picture is being made: a light veil with a spinner, the current face still showing. */
   generating?: boolean
 }): React.JSX.Element {
+  // CUSTOM: a plush picture, from any caller (see /CUSTOM.md)
+  if (isPlushSrc(src)) {
+    return <PlushSrcAvatar src={src} className={className} style={style} />
+  }
   return (
     <span
       aria-hidden

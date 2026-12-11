@@ -8,6 +8,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { BotAvatarTile } from './BotAvatar'
 import { BOT_MASCOT_URLS } from './bot-mascots'
+import { plushSrc } from '@/custom/plush-avatar/PlushAvatar'
 
 // Three faces hint at a team of bots, the intro's fleet story in miniature.
 const FACES = [BOT_MASCOT_URLS.A1, BOT_MASCOT_URLS.E1, BOT_MASCOT_URLS.M1]
@@ -34,7 +35,8 @@ export function SidebarBotsEmptyState({ onNewBot }: { onNewBot: () => void }): J
           {FACES.map((src) => (
             <BotAvatarTile
               key={src}
-              src={src}
+              // CUSTOM: plush avatars (see /CUSTOM.md)
+              src={plushSrc({ id: src })}
               fallback=""
               className="size-5 rounded-[5px] ring-2 ring-(--bots-onboarding-card)"
             />
