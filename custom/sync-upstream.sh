@@ -9,7 +9,8 @@ main() {
   BRANCH="${CUSTOM_BRANCH:-custom}"
 
   git remote get-url upstream >/dev/null 2>&1 || git remote add upstream "$UPSTREAM_URL"
-  git fetch --quiet --tags --force upstream
+  # Tags only: upstream has branch names differing only in case, which a Mac's filesystem cannot store.
+  git fetch --quiet --force --no-tags upstream 'refs/tags/v*:refs/tags/v*'
 
   latest="${1:-$(git tag -l 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1)}"
   base="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$BRANCH")"
