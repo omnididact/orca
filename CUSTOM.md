@@ -37,11 +37,12 @@ The mapping is `STATUS_MOODS` in `plush-profile.ts`. Preview all faces without s
 
 ## How updates work
 
-1. **GitHub** (`.github/workflows/custom-sync.yml`, every 6 hours, or "Run workflow" by hand):
-   runs `custom/sync-upstream.sh`, which rebases `custom` onto the newest stable upstream tag
-   (`vX.Y.Z`), builds the macOS app, force-pushes `custom` and publishes a release named
-   `custom-vX.Y.Z-<commit>` on this fork. If the rebase conflicts or the build fails it changes
-   nothing and opens the issue "Custom build sync needs attention".
+1. **Sync and build** (`custom/sync-local.sh`, run on this Mac every 6 hours by an Orca automation):
+   in its own clone (`~/.cache/orca-custom-build`) it runs `custom/sync-upstream.sh`, which rebases
+   `custom` onto the newest stable upstream tag (`vX.Y.Z`), then type-checks, builds the macOS app,
+   force-pushes `custom` and publishes a release named `custom-vX.Y.Z-<commit>` on this fork. With
+   nothing new it exits 0. On a conflict (exit 2) or a failed step (exit 1) it changes nothing and
+   prints one line saying where it stopped; the full log is `~/.cache/orca-custom-build.log`.
 2. **The Mac** (`custom/update-orca.sh`): downloads the newest `custom-v…` release and replaces
    `/Applications/Orca.app`. The previous app is kept in
    `~/Library/Application Support/orca-custom-updater/Orca.previous.app`.
@@ -58,29 +59,24 @@ upstream can never overwrite this build.
 
 ### One-time setup
 
-- The fork's default branch must be `custom`: GitHub only runs scheduled workflows from the default
-  branch.
-- Issues must be enabled on the fork (Settings → General → Features).
-- Repository secret `CUSTOM_SYNC_TOKEN`: a GitHub token with the `repo` and `workflow` scopes.
-  GitHub's built-in token may not push upstream's changes to workflow files, so without it the
-  push step fails whenever upstream touched `.github/workflows/`.
+- This Mac needs `git`, `node`, `pnpm` and a signed-in `gh` (GitHub CLI) on the PATH.
+- `.github/workflows/custom-sync.yml` does the same on GitHub but only when started by hand
+  ("Run workflow"): GitHub rarely has a Mac free for this fork. It needs the repository secret
+  `CUSTOM_SYNC_TOKEN` (a token with the `repo` and `workflow` scopes) and Issues enabled.
 
 ### Known limits
 
 - The build is not signed with an Apple Developer ID. It runs because the update script downloads
   it with `curl` (no quarantine flag); a copy downloaded in a browser needs right-click → Open.
   macOS may ask again for folder, microphone or automation permissions after an update.
-- GitHub is often short of Macs: a run that gets none within 15 minutes is cancelled with "The job was
-  not acquired by Runner". It changed nothing and the next scheduled run tries again.
 - Only the Mac's own architecture is installed; Windows and Linux builds are not published.
 
 ## When the automatic sync fails
 
-On a Mac with this repo cloned and `pnpm` installed:
+Run it by hand and read the last line:
 
 ```sh
-git fetch origin && git checkout custom && git reset --hard origin/custom
-custom/sync-upstream.sh            # exit 0: rebased, 3: already current, 2: conflict
+custom/sync-local.sh               # exit 0: published or nothing new, 2: conflict, 1: failed step
 ```
 
 On a conflict the script names the files and aborts. Redo it by hand:
