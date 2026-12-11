@@ -95,9 +95,8 @@ Resolve each stop, then `git add <file> && git rebase --continue`:
 
 - A hook file from the table above: keep upstream's version of the file and re-add the marked
   `CUSTOM` lines.
-- `pnpm-lock.yaml`: `git checkout --ours pnpm-lock.yaml && pnpm install --lockfile-only`.
-- `package.json`: keep upstream's and re-add `@norbert_bodziony/bloub`, `@solidjs/web`, `solid-js`
-  under `devDependencies` (versions are in the conflict).
+- `package.json` and `pnpm-lock.yaml` are resolved by the script itself (upstream's version plus the
+  three avatar packages).
 
 Then check, build and publish:
 
