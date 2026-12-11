@@ -68,7 +68,7 @@ running() { pgrep -f "^$APP/Contents/MacOS/Orca( |\$)" >/dev/null; }
 if running; then
   if [ "${1:-}" = "--now" ]; then
     # macOS can refuse a background job the polite quit; a TERM signal also makes Orca quit cleanly.
-    osascript -e 'tell application "Orca" to quit' || true
+    osascript -e 'tell application "Orca" to quit' >/dev/null 2>&1 &
     for _ in $(seq 20); do running || break; sleep 1; done
     if running; then pkill -TERM -f "^$APP/Contents/MacOS/Orca( |\$)" || true; fi
     for _ in $(seq 60); do running || break; sleep 1; done
