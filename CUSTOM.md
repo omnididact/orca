@@ -17,14 +17,6 @@ license (see `src/renderer/src/custom/plush-avatar/NOTICE.md`).
 
 Every hook is marked with a `CUSTOM` comment: `git grep -n "CUSTOM"` lists them all.
 
-Not custom, because upstream already ships them:
-
-- **Context handoff**: in a chat's header menu (or a terminal tab's menu), "Hand off to agent"
-  starts a fresh session with another agent, seeded with the conversation ("Latest status" or the
-  full transcript).
-- **Model switching mid-conversation**: the model pill in the chat composer changes the model of
-  the running session.
-
 ### Avatars
 
 A bot without an uploaded photo is drawn as a felt plush. Shape and resting face come from the
