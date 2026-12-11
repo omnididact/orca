@@ -20,7 +20,8 @@ export function BotItemRowFace({ bot }: { bot: Bot }): React.JSX.Element {
   const pictures = useContext(BotGroupFacePicturesContext)
   return (
     <span className="flex h-5 shrink-0 items-center" title={bot.name}>
-      {pictures ? (
+      {/* CUSTOM: only an uploaded photo takes the panel's picture path */}
+      {pictures && parseBotAvatar(bot.avatar)?.kind === 'upload' ? (
         <BotPanelFace bot={bot} pictures={pictures} />
       ) : (
         <BotAvatar bot={bot} className={FACE_CLASS} />

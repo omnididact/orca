@@ -61,11 +61,16 @@ export function useBotPictureSetting(
   const t = useTranslate()
   const [kept, setKeptState] = useState(() => keptFrom(bot.avatar, 0, -1))
   const [shown, setShown] = useState(() => savedChoice(bot.avatar))
-  const keptSrc = useBotAvatarLook({
-    id: bot.id,
-    hostId: bot.hostId,
-    avatar: kept?.png ? null : (kept?.avatar ?? null)
-  }).src
+  // CUSTOM: the picker keeps the stock picture (third argument)
+  const keptSrc = useBotAvatarLook(
+    {
+      id: bot.id,
+      hostId: bot.hostId,
+      avatar: kept?.png ? null : (kept?.avatar ?? null)
+    },
+    'small',
+    false
+  ).src
   const src = kept?.png ? `${PNG_DATA_URL_PREFIX}${kept.png}` : keptSrc
   const savedDescription = useSavedPictureDescription({
     id: bot.id,

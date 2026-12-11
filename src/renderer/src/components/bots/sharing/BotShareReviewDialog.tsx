@@ -17,6 +17,7 @@ import { botInitial } from '../../../../../shared/bots/bot-avatar-fallback'
 import type { BotShareReview } from '../../../../../shared/bots/bot-share-received'
 import { BOT_MASCOT_URLS } from '../bot-mascots'
 import { BotAvatarTile } from '../BotAvatar'
+import { plushSrc } from '@/custom/plush-avatar/PlushAvatar'
 import { useBotMascotLayers } from '../bot-mascot-look'
 import { wornBotOutfit } from '../../../../../shared/bots/bot-avatar-outfit'
 import { botShareCheckSummary, botShareFlagLabel, botShareFlagPage } from './bot-share-flags'
@@ -54,7 +55,8 @@ function ReviewPicture({ review }: { review: BotShareReview }): React.JSX.Elemen
   )
   return (
     <BotAvatarTile
-      src={look?.src ?? reviewPictureSrc(review)}
+      // CUSTOM: plush avatars (see /CUSTOM.md)
+      src={review.avatarDataUrl ?? plushSrc({ id: review.bot.name, avatarColor: shared?.color })}
       outfit={look?.outfit}
       fallback={botInitial(review.bot.name)}
       className="size-11 shrink-0 rounded-lg"
