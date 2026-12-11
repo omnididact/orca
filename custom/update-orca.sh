@@ -15,7 +15,7 @@ mkdir -p "$STATE"
 
 case "${1:-}" in
   --schedule)
-    cp "$0" "$STATE/update-orca.sh"
+    [ "$0" -ef "$STATE/update-orca.sh" ] || cp "$0" "$STATE/update-orca.sh"
     cat > "$PLIST" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -67,7 +67,10 @@ fi
 running() { pgrep -f "^$APP/Contents/MacOS/Orca( |\$)" >/dev/null; }
 if running; then
   if [ "${1:-}" = "--now" ]; then
-    osascript -e 'tell application "Orca" to quit'
+    # macOS can refuse a background job the polite quit; a TERM signal also makes Orca quit cleanly.
+    osascript -e 'tell application "Orca" to quit' || true
+    for _ in $(seq 20); do running || break; sleep 1; done
+    if running; then pkill -TERM -f "^$APP/Contents/MacOS/Orca( |\$)" || true; fi
     for _ in $(seq 60); do running || break; sleep 1; done
     if running; then echo "Orca did not quit; nothing changed."; exit 1; fi
   else
