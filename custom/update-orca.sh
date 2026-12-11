@@ -54,12 +54,17 @@ for release in json.load(sys.stdin):
 ' "$arch") || { echo "No custom release found for $arch in $REPO."; exit 0; }
 
 installed="$(cat "$STATE/installed-tag" 2>/dev/null || true)"
+if [ "$tag" = "$(cat "$STATE/bad-tag" 2>/dev/null || true)" ]; then
+  echo "$tag did not start last time; waiting for a newer build."
+  exit 0
+fi
 if [ "$tag" = "$installed" ]; then
   echo "Up to date ($tag)."
   exit 0
 fi
 
-running() { pgrep -f "$APP/Contents/MacOS/" >/dev/null; }
+# The main process only: agent helpers started from the bundle outlive a quit.
+running() { pgrep -f "^$APP/Contents/MacOS/Orca( |\$)" >/dev/null; }
 if running; then
   if [ "${1:-}" = "--now" ]; then
     osascript -e 'tell application "Orca" to quit'
@@ -80,6 +85,8 @@ new="$work/unpacked/Orca.app"
 [ -d "$new" ] || { echo "The download has no Orca.app; nothing changed."; exit 1; }
 codesign --verify --deep "$new" || { echo "The download is damaged; nothing changed."; exit 1; }
 
+# The first app replaced is stock Orca: keep it for good (an APFS clone, so it takes no space).
+[ -d "$STATE/Orca.stock.app" ] || [ ! -d "$APP" ] || cp -Rc "$APP" "$STATE/Orca.stock.app"
 # Keep the previous app until the new one is in place.
 rm -rf "$STATE/Orca.previous.app"
 [ -d "$APP" ] && mv "$APP" "$STATE/Orca.previous.app"
@@ -91,5 +98,18 @@ if ! ditto "$new" "$APP"; then
 fi
 echo "$tag" > "$STATE/installed-tag"
 echo "Installed $tag. Previous app kept at $STATE/Orca.previous.app"
-[ "${1:-}" = "--now" ] && open "$APP"
+[ "${1:-}" = "--now" ] || exit 0
+open "$APP"
+# A build that cannot start, or dies within a minute, is swapped back for the previous app.
+for _ in $(seq 30); do running && break; sleep 1; done
+sleep 60
+if ! running && [ -d "$STATE/Orca.previous.app" ]; then
+  rm -rf "$APP"
+  mv "$STATE/Orca.previous.app" "$APP"
+  rm -f "$STATE/installed-tag"
+  echo "$tag" > "$STATE/bad-tag"
+  open "$APP"
+  echo "$tag did not start; the previous app is back."
+  exit 1
+fi
 exit 0

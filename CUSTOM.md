@@ -45,7 +45,9 @@ The mapping is `STATUS_MOODS` in `plush-profile.ts`. Preview all faces without s
    prints one line saying where it stopped; the full log is `~/.cache/orca-custom-build.log`.
 2. **The Mac** (`custom/update-orca.sh`): downloads the newest `custom-v…` release and replaces
    `/Applications/Orca.app`. The previous app is kept in
-   `~/Library/Application Support/orca-custom-updater/Orca.previous.app`.
+   `~/Library/Application Support/orca-custom-updater/Orca.previous.app`, and the stock Orca that
+   the first install replaced in `Orca.stock.app` next to it. With `--now`, a build that does not
+   start is swapped back for the previous app automatically.
 
 ```sh
 custom/update-orca.sh              # install if newer and Orca is closed; otherwise a notification
@@ -115,5 +117,7 @@ pnpm dev                            # or: run from source
 
 ## Going back to stock Orca
 
-`custom/update-orca.sh --unschedule`, then install Orca from https://github.com/stablyai/orca/releases.
+`custom/update-orca.sh --unschedule`, quit Orca, then in Finder move
+`~/Library/Application Support/orca-custom-updater/Orca.stock.app` to `/Applications` and rename it
+`Orca.app` (or install Orca from https://github.com/stablyai/orca/releases).
 The profile in `~/Library/Application Support/orca` is shared, so nothing is lost.
