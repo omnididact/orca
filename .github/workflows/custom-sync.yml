@@ -4,7 +4,7 @@ name: Custom build sync
 
 on:
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       rebuild:
@@ -27,7 +27,8 @@ jobs:
   sync:
     # Never on upstream or on forks of this fork that did not opt in.
     if: github.repository != 'stablyai/orca' && github.ref_name == 'custom'
-    runs-on: macos-15
+    # GitHub often has no free Mac for 15 minutes and cancels the job; the next hourly run retries
+    runs-on: macos-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
